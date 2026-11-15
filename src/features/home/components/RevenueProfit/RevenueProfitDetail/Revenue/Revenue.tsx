@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { px } from '@/core/utils/scale'
 import { Stack, usePathname, useRouter } from 'expo-router'
 import SectionContainer from '@/components/ui/SectionContainer/SectionContainer.component'
@@ -113,9 +113,15 @@ function RevenueDetail() {
     <SectionContainer title="Doanh thu">
       <AnimatedCardContainer onPress={onPressCard}>
         <View>
-          <Text
-            style={[styles.revenueTitle, { color: revenueTitleColor }]}
-          >{`Doanh thu ngày ${formatDayWithMonth(endDate)}`}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text
+              style={[styles.revenueTitle, { color: revenueTitleColor }]}
+            >{`Doanh thu ngày ${formatDayWithMonth(endDate)}`}</Text>
+            <TouchableOpacity onPress={onPressCard} style={styles.actionButton}>
+              <Text style={[styles.actionButtonText, !isDark && { color: '#4E8DF9' }]}>Chi tiết</Text>
+              <Text style={[styles.actionButtonIcon, !isDark && { color: '#4E8DF9' }]}>{'>'}</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={[styles.cardValue, { color: cardValueColor, fontSize: px.f(70) }]}>
             {revenue.Today.Value} <Text style={styles.cardUnit}>{revenue.Today.Unit}</Text>
           </Text>
@@ -184,7 +190,7 @@ function RevenueDetail() {
                   borderRadius: px.h(8),
                 }}
               >
-                <Text style={{ color: dateTextColor, fontSize: px.f(11) }}>
+                <Text style={{ color: dateTextColor, fontSize: px.f(16) }}>
                   {fromDay} - {toDay}/{toMonth}
                 </Text>
               </View>
@@ -266,7 +272,7 @@ function RevenueDetail() {
                             {plant.PlantName}
                           </Text>
                           <Text style={{ color: Colors.green, fontSize: px.f(30) }}>
-                            <Ionicons name="analytics-outline" size={px.f(24)} color={Colors.green} />
+                            <Ionicons name="analytics-outline" size={px.f(24)} color={isDark ? '#22C55E' : '#00A73D'} />
                           </Text>
                         </View>
                       </View>
@@ -275,7 +281,14 @@ function RevenueDetail() {
                       <Text style={[styles.cardValue, { color: cardValueColor, fontSize: px.f(24) }]}>
                         {plant.Value} <Text style={[styles.cardUnit, { fontSize: px.f(20) }]}>{plant.Unit}</Text>
                       </Text>
-                      <MetricDiff unit={unit} diff={plant.ChangeValue} />
+                      <MetricDiff
+                        withBackground
+                        unit="%"
+                        compareTo={0}
+                        diff={plant.ChangeValue}
+                        bgColor={isDark ? hexToRgba('#22C55E', 0.15) : hexToRgba('#22C55E', 0.15)}
+                        textColor={isDark ? '#22C55E' : '#00A73D'}
+                      />
                     </View>
                   </View>
                 )
@@ -357,8 +370,7 @@ const styles = StyleSheet.create({
   },
   profitByDayTitle: {
     color: '#fff',
-    fontSize: px.f(15),
-    fontWeight: '600',
+    fontSize: px.f(20),
   },
   revenueTitle: {
     color: '#8b92a0',
