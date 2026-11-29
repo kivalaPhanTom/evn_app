@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import withNinjaLongPath from './plugins/withNinjaLongPath'
 
 const FALLBACK_API_BASE_URL = 'https://mygenco3-api.genco3.com/'
 
@@ -18,5 +19,5 @@ export default ({ config }) => ({
     API_BASE_URL: normalizeApiBaseUrl(process.env.API_BASE_URL),
   },
   // SDK 58 generates the iOS scene lifecycle. Keep the plugins declared in app.json.
-  plugins: [...(config.plugins ?? []), 'expo-font', 'expo-localization', 'expo-web-browser'],
+  plugins: [...(config.plugins ?? []), 'expo-font', 'expo-localization', 'expo-web-browser', withNinjaLongPath],
 })
