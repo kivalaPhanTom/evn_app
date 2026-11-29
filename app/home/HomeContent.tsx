@@ -17,7 +17,6 @@ import { Colors } from '@/core/constants/colors'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
 import ProfitDetail from '@/features/home/components/RevenueProfit/RevenueProfitDetail/Profit/Profit'
 import { saveState } from '@/core/redux/domains/refresh'
-import { LazySection } from '@/components/LazySection/LazySection'
 import UriWebView from '@/components/UriWebView'
 import TechInfo from '@/features/home/components/TechInfo/TechInfo'
 import DocumentSection from '@/features/home/components/Legal/Documents'
@@ -68,88 +67,21 @@ function HomeContent() {
   }, [])
 
   const scrollY = useRef(new Animated.Value(0)).current
-  const [loadedSections, setLoadedSections] = useState({
-    production: false,
-    hydrology: false,
-    revenue: false,
-    profit: false,
-    maintenance: false,
-    map: false,
-    techInfo: false,
-    documents: false,
-    existence: false,
-  })
 
-  // Hydrology section: ~300-1800px scrollY. Hydrology height lớn (chart + 3 cards).
+  // Hydrology section: gate Animated.loop khi ra khỏi viewport (Phase 4C).
   const [hydrologyInViewport, setHydrologyInViewport] = useState(true)
 
-  const preloadOffset = 300 // px before entering viewport
-  const thresholds = useRef({
-    production: 200 - preloadOffset,
-    hydrology: 600 - preloadOffset,
-    revenue: 1000 - preloadOffset,
-    profit: 1400 - preloadOffset,
-    maintenance: 1800 - preloadOffset,
-    map: 2200 - preloadOffset,
-    techInfo: 2600 - preloadOffset,
-    documents: 3000 - preloadOffset,
-    existence: 3400 - preloadOffset,
-  }).current
-
   useEffect(() => {
+    // Chỉ update hydrologyInViewport để gate Animated.loop; không còn lazy mount (tất cả sections pre-mount).
+    const hBuffer = 100
+    const hTop = 300 - hBuffer
+    const hBottom = 4500 - hBuffer
     const id = scrollY.addListener(({ value }) => {
-      setLoadedSections((prev) => {
-        let changed = false
-        const next = { ...prev }
-        if (!prev.production && value >= thresholds.production) {
-          next.production = true
-          changed = true
-        }
-        if (!prev.hydrology && value >= thresholds.hydrology) {
-          next.hydrology = true
-          changed = true
-        }
-        if (!prev.revenue && value >= thresholds.revenue) {
-          next.revenue = true
-          changed = true
-        }
-        if (!prev.profit && value >= thresholds.profit) {
-          next.profit = true
-          changed = true
-        }
-        if (!prev.maintenance && value >= thresholds.maintenance) {
-          next.maintenance = true
-          changed = true
-        }
-        if (!prev.map && value >= thresholds.map) {
-          next.map = true
-          changed = true
-        }
-        if (!prev.techInfo && value >= thresholds.techInfo) {
-          next.techInfo = true
-          changed = true
-        }
-        if (!prev.documents && value >= thresholds.documents) {
-          next.documents = true
-          changed = true
-        }
-        if (!prev.existence && value >= thresholds.existence) {
-          next.existence = true
-          changed = true
-        }
-        return changed ? next : prev
-      })
-      // Hydrology section: viewport = scrollY in [start - buffer, end + buffer].
-      // Hydrology rộng (chart + cards), range rất rộng để animation KHÔNG bị stop khi user đang đọc nội dung.
-      // PowerStoreInLake / HydrographicChart có thể cao tới 3000-4000px.
-      const hBuffer = 100
-      const hTop = 300 - hBuffer
-      const hBottom = 4500 - hBuffer
       const visible = value >= hTop && value < hBottom
       setHydrologyInViewport((prev) => (prev === visible ? prev : visible))
     })
     return () => scrollY.removeListener(id)
-  }, [scrollY, thresholds])
+  }, [scrollY])
 
   const checkModulePermission = useCallback(
     (moduleCode: string): boolean => {
@@ -192,52 +124,26 @@ function HomeContent() {
         </View>
         {checkModulePermission('CONG_SUAT') && <PowerSection />}
 
-        {checkModulePermission('SAN_LUONG') && (
-          <LazySection shouldLoad={loadedSections.production} minHeight={300}>
-            <ProductionOutput />
-          </LazySection>
-        )}
+        {checkModulePermission('SAN_LUONG') && <ProductionOutput />}
 
-        {checkModulePermission('THUY_VAN') && (
-          <LazySection shouldLoad={loadedSections.hydrology} minHeight={300}>
-            <Hydrology />
-          </LazySection>
-        )}
+        {checkModulePermission('THUY_VAN') && <Hydrology />}
 
-        {checkModulePermission('DOANH_THU') && (
-          <LazySection shouldLoad={loadedSections.revenue} minHeight={300}>
-            <RevenueDetail />
-          </LazySection>
-        )}
+        {checkModulePermission('DOANH_THU') && <RevenueDetail />}
 
-        {checkModulePermission('LOI_NHUAN') && (
-          <LazySection shouldLoad={loadedSections.profit} minHeight={300}>
-            <ProfitDetail />
-          </LazySection>
-        )}
+        {checkModulePermission('LOI_NHUAN') && <ProfitDetail />}
 
         {(checkModulePermission('LICH_SCL') || checkModulePermission('LICH_SUA_CHUA')) && (
-          <LazySection shouldLoad={loadedSections.maintenance} minHeight={300}>
-            <UnitMaintenanceSchedule />
-          </LazySection>
+          <UnitMaintenanceSchedule />
         )}
 
-        <LazySection shouldLoad={loadedSections.map} minHeight={200}>
-          <UriWebView
-            uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
-            headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
-            style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
-          />
-        </LazySection>
-        <LazySection shouldLoad={loadedSections.techInfo} minHeight={300}>
-          <TechInfo />
-        </LazySection>
-        <LazySection shouldLoad={loadedSections.documents} minHeight={300}>
-          <DocumentSection />
-        </LazySection>
-        <LazySection shouldLoad={loadedSections.existence} minHeight={300}>
-          <ExistenceInfo />
-        </LazySection>
+        <UriWebView
+          uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
+          headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
+          style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
+        />
+        <TechInfo />
+        <DocumentSection />
+        <ExistenceInfo />
       </TwinkleStars>
       </VisibilityProvider>
     </ScrollView>
