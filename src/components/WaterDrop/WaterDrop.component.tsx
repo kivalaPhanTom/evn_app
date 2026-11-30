@@ -57,11 +57,18 @@ export default function WaterDrop({
   }, [percent, anim])
 
   // NEW: listeners to drive re-render with animated values
+  // Quantize values so React only re-renders when the visible step changes
+  // (drops ~120 renders/s per drop to a handful, visually identical)
   useEffect(() => {
-    const id = anim.addListener(v => setAnimatedPercent(v.value))
-    const bobId = bobAnim.addListener(v => setBobOffsetValue(
-      (-vbHeight * 0.03) + (v.value * (vbHeight * 0.06))
-    ))
+    const id = anim.addListener(v => {
+      const rounded = Math.round(v.value)
+      setAnimatedPercent(prev => (prev === rounded ? prev : rounded))
+    })
+    const bobId = bobAnim.addListener(v => {
+      const raw = (-vbHeight * 0.03) + (v.value * (vbHeight * 0.06))
+      const quantized = Math.round(raw / 0.1) * 0.1
+      setBobOffsetValue(prev => (Math.abs(prev - quantized) < 0.05 ? prev : quantized))
+    })
     return () => {
       anim.removeListener(id)
       bobAnim.removeListener(bobId)
@@ -79,7 +86,11 @@ export default function WaterDrop({
       }),
     )
     loop.start()
-    const phaseId = wavePhaseAnim.addListener(v => setWavePhase(v.value))
+    const phaseId = wavePhaseAnim.addListener(v => {
+      const WAVE_STEPS = 48
+      const quantized = Math.round((v.value / (Math.PI * 2)) * WAVE_STEPS) * ((Math.PI * 2) / WAVE_STEPS)
+      setWavePhase(prev => (Math.abs(prev - quantized) < 1e-9 ? prev : quantized))
+    })
     return () => {
       loop.stop()
       wavePhaseAnim.removeListener(phaseId)
