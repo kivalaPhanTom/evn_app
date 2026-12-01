@@ -48,7 +48,7 @@
     "react-native-gesture-handler": "~3.3.0",
     "react-native-gifted-charts": "1.4.64",
     "react-native-localize": "^3.5.4",
-    "react-native-pager-view": "9.0.7",
+    "react-native-pager-view": "9.0.11",
     "react-native-portalize": "^1.0.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -85,7 +85,8 @@
   "expo": {
     "install": {
       "exclude": [
-        "typescript"
+        "typescript",
+        "react-native-pager-view"
       ]
     }
   },
