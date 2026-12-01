@@ -47,7 +47,7 @@ export const ChartView: React.FC<ChartViewProps> = ({
 
   const commonProps = {
     data,
-    animateOnDataChange: true,
+    animateOnDataChange: false,
     animationDuration,
     yAxisTextStyle: {
       color: isDark ? '#d1d5db' : '#6b7280',
