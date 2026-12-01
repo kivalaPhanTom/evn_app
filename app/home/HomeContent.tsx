@@ -3,7 +3,7 @@ import { useAppDispatch, useAppSelector } from '@/core/redux/hooks'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
-import { Animated, ScrollView, StyleSheet, Text, View, RefreshControl } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, RefreshControl, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import TwinkleStars from '@/components/Background/TwinkleStarsCore'
 import GradientText from '@/components/GradientText/GradientText.component'
 import { textGradients } from '@/core/constants/gradients'
@@ -66,7 +66,6 @@ function HomeContent() {
     return () => cancelIdleCallback(task)
   }, [])
 
-  const scrollY = useRef(new Animated.Value(0)).current
   const [shouldLoadProduction, setShouldLoadProduction] = useState(false)
   const [shouldLoadHydrology, setShouldLoadHydrology] = useState(false)
   const [shouldLoadRevenue, setShouldLoadRevenue] = useState(false)
@@ -90,20 +89,22 @@ function HomeContent() {
     existence: 3400 - preloadOffset,
   }).current
 
-  useEffect(() => {
-    const id = scrollY.addListener(({ value }) => {
-      if (value >= thresholds.production) setShouldLoadProduction(true)
-      if (value >= thresholds.hydrology) setShouldLoadHydrology(true)
-      if (value >= thresholds.revenue) setShouldLoadRevenue(true)
-      if (value >= thresholds.profit) setShouldLoadProfit(true)
-      if (value >= thresholds.maintenance) setShouldLoadMaintenance(true)
-      if (value >= thresholds.map) setShouldLoadMap(true)
-      if (value >= thresholds.techInfo) setShouldLoadTechInfo(true)
-      if (value >= thresholds.documents) setShouldLoadDocuments(true)
-      if (value >= thresholds.existence) setShouldLoadExistence(true)
-    })
-    return () => scrollY.removeListener(id)
-  }, [scrollY, thresholds])
+  const lastScrollCheckRef = useRef(0)
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const now = Date.now()
+    if (now - lastScrollCheckRef.current < 100) return
+    lastScrollCheckRef.current = now
+    const y = event.nativeEvent.contentOffset.y
+    if (y >= thresholds.production) setShouldLoadProduction(true)
+    if (y >= thresholds.hydrology) setShouldLoadHydrology(true)
+    if (y >= thresholds.revenue) setShouldLoadRevenue(true)
+    if (y >= thresholds.profit) setShouldLoadProfit(true)
+    if (y >= thresholds.maintenance) setShouldLoadMaintenance(true)
+    if (y >= thresholds.map) setShouldLoadMap(true)
+    if (y >= thresholds.techInfo) setShouldLoadTechInfo(true)
+    if (y >= thresholds.documents) setShouldLoadDocuments(true)
+    if (y >= thresholds.existence) setShouldLoadExistence(true)
+  }
 
   const checkModulePermission = (moduleCode: string): boolean => {
     let result = false
@@ -115,11 +116,8 @@ function HomeContent() {
   return (
     <ScrollView
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      onScroll={Animated.event(
-        [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-        { useNativeDriver: false },
-      )}
-      scrollEventThrottle={16}
+      onScroll={handleScroll}
+      scrollEventThrottle={32}
     >
       <TwinkleStars
         background={isDark ? Colors.background : Colors.lightBackground}
