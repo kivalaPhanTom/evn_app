@@ -4,6 +4,8 @@
 
 Project sử dụng **Expo SDK 58**. Xem [hướng dẫn nâng SDK và kiểm tra tương thích](doc/EXPO-SDK-58-UPGRADE.md), đặc biệt trước khi build lại thư mục native đã sinh từ SDK cũ.
 
+Android ghim `react-native-pager-view` ở **9.0.11** để sửa lỗi PagerView giành thao tác kéo ngang của biểu đồ con ([upstream #1182](https://github.com/callstack/react-native-pager-view/pull/1182), có từ 9.0.9). SDK 58 mặc định đề xuất 9.0.7 nên dependency này được loại khỏi kiểm tra phiên bản của `expo install` để tránh bị hạ về bản lỗi. Thay đổi này cần **build và cài lại APK**; tải lại JavaScript hoặc kiểm tra bằng Expo Go không thay thế việc kiểm tra native trên APK. Khi nâng Expo SDK, kiểm tra lại phiên bản PagerView được đề xuất trước khi bỏ ngoại lệ này.
+
 ## 🚀 Getting started
 
 1. Cài đặt dependencies:
