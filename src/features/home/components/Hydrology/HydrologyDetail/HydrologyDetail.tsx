@@ -267,7 +267,7 @@ function HydrologyDetail(props: HydrologyDetailProps) {
           />
         </View>
         {/* flow diagram here */}
-        <View>
+        <View style={{ marginBottom: 20 }}>
           <FlowDiagramCard
             dateStr={formatDate(selectedDate)}
             oneYearAgo={formattedOneYearAgo}
