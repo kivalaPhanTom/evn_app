@@ -362,8 +362,7 @@ function FlowDiagram(props: flowDiagramProps) {
 									{/* Divider */}
 									<Path
 										d={`M ${leftBoxX + Math.round(10 * SCALE)} ${leftBoxY + Math.round(32 * SCALE)} L ${leftBoxX + SIDE_W - Math.round(10 * SCALE)} ${leftBoxY + Math.round(32 * SCALE)}`}
-										stroke={diagram.strongDivider}
-										strokeOpacity={0.3}
+										stroke={diagram.divider}
 										strokeWidth={1}
 										strokeLinecap="round"
 									/>
