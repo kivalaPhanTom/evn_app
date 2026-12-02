@@ -109,7 +109,9 @@ export default function WaterDrop({
         ]),
       )
       loop.start()
-      return () => loop.stop()
+      return () => {
+        loop.stop()
+      }
     } else {
       blink.setValue(1)
     }
