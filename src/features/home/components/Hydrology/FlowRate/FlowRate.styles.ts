@@ -10,27 +10,28 @@ const createStyles = (isDark: boolean) =>
     },
     container: {
       flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
       gap: 10,
     },
     item: {
+      flex: 1,
+      minWidth: 0,
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingVertical: 12,
       paddingHorizontal: 4,
-      width: 105,
       backgroundColor: isDark ? dark.detail.metricBackground : light.subtleDetail,
       borderRadius: 8,
       gap: 4,
     },
     itemLabel: {
       fontSize: 12,
+      textAlign: 'center',
       color: isDark ? dark.detail.metricLabel : light.muted,
     },
     itemValue: {
       fontSize: 16,
       fontWeight: 'bold',
+      textAlign: 'center',
     },
     legend: {
       marginTop: 20,
