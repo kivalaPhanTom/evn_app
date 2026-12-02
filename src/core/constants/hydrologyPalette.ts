@@ -38,10 +38,9 @@ export const hydrologyLight = {
     water: '#22C5FF',
     text: '#000',
     strongText: '#000',
-    strongDivider: '#000',
     flowDot: '#000',
     muted: '#000/',
-    divider: '#3A3F4A',
+    divider: '#A2A9AE', // Màu hiển thị của nét Qxmt đen 30% trên outflowSurface.
     inflow: '#6A8CFF',
     inflowPipe: '#3ea8d6',
     inflowBorder: '#3ea8d655',
@@ -199,10 +198,9 @@ export const hydrologyDark = {
     water: '#22C5FF',
     text: '#C0C4CC',
     strongText: '#FFFFFF',
-    strongDivider: '#FFFFFF',
     flowDot: '#FFFFFF',
     muted: '#C0C4CC88',
-    divider: '#3A3F4A',
+    divider: '#545458', // Màu hiển thị của nét Qxmt trắng 30% trên outflowSurface.
     inflow: '#6A8CFF',
     inflowPipe: '#3ea8d6',
     inflowBorder: '#3ea8d655',
