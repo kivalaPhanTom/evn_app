@@ -2,7 +2,6 @@ import { hydrologyLight as light, hydrologyDark as dark } from '@/core/constants
 import React, { useEffect } from 'react'
 import { View, Text } from 'react-native'
 import AnimatedCardContainer from '@/components/AnimatedCardContainer/AnimatedCardContainer.component'
-import GradientText from '@/components/GradientText/GradientText.component'
 import { px } from '@/core/utils/scale'
 import { styles } from './PowerStoreInLake.styles'
 import StackedBar, { StackedItem } from '@/components/StackedBar/StackedBar.component'
@@ -16,9 +15,12 @@ const PowerStoreInLake: React.FC = () => {
   const dispatch = useAppDispatch()
   const isDark = useAppTheme() === 'dark'
   const { countRefesh } = useAppSelector((state: any) => state.refreshSlice)
-  const { powerStoreInLake, isLoadingPowerStoreInLake } = useAppSelector((state: RootState) => state.hydrologySlice)
+  const companyId = useAppSelector((state) => state.companyPlantSlice.selectedCompanyId)
+  const { powerStoreInLake: storage, isLoadingPowerStoreInLake } = useAppSelector((state: RootState) => state.hydrologySlice)
+  const powerStoreInLake = storage?.companyId === companyId ? storage : null
   const accent = isDark ? dark.inflow : '#00DF73'
   const muted = isDark ? dark.storage.muted : '#1F2937'
+  const unitLabel = powerStoreInLake?.unit ? ` ${powerStoreInLake.unit}` : ''
   const colorMap: Record<string, string> = {
     BTS: isDark ? dark.storage.plants[0] : '#FB923C',
     BK: isDark ? dark.storage.plants[1] : '#14B8A6',
@@ -38,8 +40,8 @@ const PowerStoreInLake: React.FC = () => {
     }))
 
   useEffect(() => {
-    dispatch(getPowerStoreInLake())
-  }, [countRefesh])
+    if (companyId) dispatch(getPowerStoreInLake({ companyId }))
+  }, [companyId, countRefesh, dispatch])
 
   return (
     <AnimatedCardContainer noneBackground={!isDark} borderColor={isDark ? undefined : light.border}>
@@ -54,27 +56,20 @@ const PowerStoreInLake: React.FC = () => {
           </View>
         ) : (
           <>
-            <GradientText
-              text={Number(powerStoreInLake?.currentCapacity ?? 0)}
-              fontSize={px.f(52)}
-              fontWeight="800"
-              colors={accent}
-            />
             <Text
               allowFontScaling={false}
-              style={[styles.unit, { color: accent, marginLeft: px.h(6), fontSize: px.f(20) }]}
+              style={[styles.currentValue, { color: accent }]}
             >
-              {powerStoreInLake?.unit ?? ''}
+              {powerStoreInLake?.currentCapacity ?? '—'}
+              <Text style={styles.unit}>{unitLabel}</Text>
             </Text>
-            <Text allowFontScaling={false} style={[styles.slash, { color: muted }]}>
-              {' '}
-              /{' '}
-            </Text>
-            <Text allowFontScaling={false} style={[styles.refValue, { color: muted }]}>
-              {powerStoreInLake?.previousCapacity ?? 0}{' '}
-              <Text allowFontScaling={false} style={styles.refUnit}>
-                {powerStoreInLake?.unit ?? ''}
-              </Text>
+            <Text
+              allowFontScaling={false}
+              style={[styles.refValue, { color: muted }]}
+            >
+              <Text style={styles.slash}>{'/\u00a0'}</Text>
+              {powerStoreInLake?.capacity ?? '—'}
+              <Text style={styles.refUnit}>{unitLabel}</Text>
             </Text>
           </>
         )}

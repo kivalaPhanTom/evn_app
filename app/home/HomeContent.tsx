@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useAppDispatch, useAppSelector } from '@/core/redux/hooks'
 import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
-import { Animated, ScrollView, StyleSheet, Text, View, RefreshControl, InteractionManager } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, RefreshControl, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import TwinkleStars from '@/components/Background/TwinkleStarsCore'
 import GradientText from '@/components/GradientText/GradientText.component'
 import { textGradients } from '@/core/constants/gradients'
@@ -17,13 +17,13 @@ import { Colors } from '@/core/constants/colors'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
 import ProfitDetail from '@/features/home/components/RevenueProfit/RevenueProfitDetail/Profit/Profit'
 import { saveState } from '@/core/redux/domains/refresh'
-import { LazySection } from '@/components/LazySection/LazySection'
 import UriWebView from '@/components/UriWebView'
 import TechInfo from '@/features/home/components/TechInfo/TechInfo'
 import DocumentSection from '@/features/home/components/Legal/Documents'
 import ExistenceInfo from '@/features/home/components/Existence/ExistenceInfo'
 import ReportIcon from '@/components/icons/ReportIcon'
 import { useThemePalette } from '@/core/constants/themePalette'
+import { VisibilityProvider } from '@/core/context/visibility-context'
 
 interface moduleItem {
   code: string
@@ -46,7 +46,7 @@ function HomeContent() {
   const isDark = scheme === 'dark'
   const p = useThemePalette()
 
-  const onRefresh = async () => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true)
     setTimeout(() => {
       setRefreshing(false)
@@ -56,16 +56,16 @@ function HomeContent() {
         }),
       )
     }, 80)
-  }
+  }, [countRefesh, dispatch])
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    InteractionManager.runAfterInteractions(() => {
+    const task = requestIdleCallback(() => {
       setReady(true)
     })
+    return () => cancelIdleCallback(task)
   }, [])
 
-  const scrollY = useRef(new Animated.Value(0)).current
   const [shouldLoadProduction, setShouldLoadProduction] = useState(false)
   const [shouldLoadHydrology, setShouldLoadHydrology] = useState(false)
   const [shouldLoadRevenue, setShouldLoadRevenue] = useState(false)
@@ -75,6 +75,9 @@ function HomeContent() {
   const [shouldLoadTechInfo, setShouldLoadTechInfo] = useState(false)
   const [shouldLoadDocuments, setShouldLoadDocuments] = useState(false)
   const [shouldLoadExistence, setShouldLoadExistence] = useState(false)
+
+  // Hydrology section: gate Animated.loop khi ra khỏi viewport (Phase 4C).
+  const [hydrologyInViewport, setHydrologyInViewport] = useState(true)
 
   const preloadOffset = 300 // px before entering viewport
   const thresholds = useRef({
@@ -89,45 +92,54 @@ function HomeContent() {
     existence: 3400 - preloadOffset,
   }).current
 
-  useEffect(() => {
-    const id = scrollY.addListener(({ value }) => {
-      if (value >= thresholds.production) setShouldLoadProduction(true)
-      if (value >= thresholds.hydrology) setShouldLoadHydrology(true)
-      if (value >= thresholds.revenue) setShouldLoadRevenue(true)
-      if (value >= thresholds.profit) setShouldLoadProfit(true)
-      if (value >= thresholds.maintenance) setShouldLoadMaintenance(true)
-      if (value >= thresholds.map) setShouldLoadMap(true)
-      if (value >= thresholds.techInfo) setShouldLoadTechInfo(true)
-      if (value >= thresholds.documents) setShouldLoadDocuments(true)
-      if (value >= thresholds.existence) setShouldLoadExistence(true)
-    })
-    return () => scrollY.removeListener(id)
-  }, [scrollY, thresholds])
-
-  const checkModulePermission = (moduleCode: string): boolean => {
-    let result = false
-    const moduleFound = modules.find((mod: moduleItem) => mod.code === moduleCode)
-    if (moduleFound && moduleFound.canAccess) result = true
-    return result
+  const lastScrollCheckRef = useRef(0)
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const now = Date.now()
+    if (now - lastScrollCheckRef.current < 100) return
+    lastScrollCheckRef.current = now
+    const y = event.nativeEvent.contentOffset.y
+    if (y >= thresholds.production) setShouldLoadProduction(true)
+    if (y >= thresholds.hydrology) setShouldLoadHydrology(true)
+    if (y >= thresholds.revenue) setShouldLoadRevenue(true)
+    if (y >= thresholds.profit) setShouldLoadProfit(true)
+    if (y >= thresholds.maintenance) setShouldLoadMaintenance(true)
+    if (y >= thresholds.map) setShouldLoadMap(true)
+    if (y >= thresholds.techInfo) setShouldLoadTechInfo(true)
+    if (y >= thresholds.documents) setShouldLoadDocuments(true)
+    if (y >= thresholds.existence) setShouldLoadExistence(true)
+    // Phase 4C: gate hydrologyInViewport trong cùng listener (không thêm Animated.event)
+    const hBuffer = 100
+    const hTop = 300 - hBuffer
+    const hBottom = 4500 - hBuffer
+    const visible = y >= hTop && y < hBottom
+    setHydrologyInViewport((prev) => (prev === visible ? prev : visible))
   }
+
+  const checkModulePermission = useCallback(
+    (moduleCode: string): boolean => {
+      let result = false
+      const moduleFound = modules.find((mod: moduleItem) => mod.code === moduleCode)
+      if (moduleFound && moduleFound.canAccess) result = true
+      return result
+    },
+    [modules],
+  )
 
   return (
     <ScrollView
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      onScroll={Animated.event(
-        [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-        { useNativeDriver: false },
-      )}
-      scrollEventThrottle={16}
+      onScroll={handleScroll}
+      scrollEventThrottle={32}
     >
-      <TwinkleStars
+      <VisibilityProvider value={{ hydrology: hydrologyInViewport }}>
+        <TwinkleStars
         background={isDark ? Colors.background : Colors.lightBackground}
         particleDensity={50}
         particleColor={Colors.textColor}
         minSize={0.5}
         maxSize={2}
       >
-        <View style={styles.header}>
+        <View style={[styles.header, !isDark && styles.lightHeader]}>
           <ReportIcon size={px.f(32)} color={p.fileChartIcon} style={styles.checklistIcon} />
           <GradientText
             text={companyTitle ?? t('companyName')}
@@ -144,57 +156,32 @@ function HomeContent() {
         </View>
         {checkModulePermission('CONG_SUAT') && <PowerSection />}
 
-        {checkModulePermission('SAN_LUONG') && (
-          <LazySection shouldLoad={shouldLoadProduction} minHeight={300}>
-            <ProductionOutput />
-          </LazySection>
+        {checkModulePermission('SAN_LUONG') && <ProductionOutput />}
+
+        {checkModulePermission('THUY_VAN') && <Hydrology />}
+
+        {checkModulePermission('DOANH_THU') && <RevenueDetail />}
+
+        {checkModulePermission('LOI_NHUAN') && <ProfitDetail />}
+
+        {(checkModulePermission('LICH_SCL') || checkModulePermission('LICH_SUA_CHUA')) && (
+          <UnitMaintenanceSchedule />
         )}
 
-        {checkModulePermission('THUY_VAN') && (
-          <LazySection shouldLoad={shouldLoadHydrology} minHeight={300}>
-            <Hydrology />
-          </LazySection>
-        )}
-
-        {checkModulePermission('DOANH_THU') && (
-          <LazySection shouldLoad={shouldLoadRevenue} minHeight={300}>
-            <RevenueDetail />
-          </LazySection>
-        )}
-
-        {checkModulePermission('LOI_NHUAN') && (
-          <LazySection shouldLoad={shouldLoadProfit} minHeight={300}>
-            <ProfitDetail />
-          </LazySection>
-        )}
-
-        {checkModulePermission('LICH_SUA_CHUA') && (
-          <LazySection shouldLoad={shouldLoadMaintenance} minHeight={300}>
-            <UnitMaintenanceSchedule />
-          </LazySection>
-        )}
-
-        <LazySection shouldLoad={shouldLoadMap} minHeight={200}>
-          <UriWebView
-            uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
-            headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
-            style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
-          />
-        </LazySection>
-        <LazySection shouldLoad={shouldLoadTechInfo} minHeight={300}>
-          <TechInfo />
-        </LazySection>
-        <LazySection shouldLoad={shouldLoadDocuments} minHeight={300}>
-          <DocumentSection />
-        </LazySection>
-        <LazySection shouldLoad={shouldLoadExistence} minHeight={300}>
-          <ExistenceInfo/>
-        </LazySection>
+        <UriWebView
+          uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
+          headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
+          style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
+        />
+        <TechInfo />
+        <DocumentSection />
+        <ExistenceInfo />
       </TwinkleStars>
+      </VisibilityProvider>
     </ScrollView>
   )
 }
-export default HomeContent
+export default React.memo(HomeContent)
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -205,6 +192,9 @@ const styles = StyleSheet.create({
   header: {
     marginTop: px.v(40),
     alignItems: 'center',
+  },
+  lightHeader: {
+    paddingHorizontal: px.h(16) + px.f(32) + px.h(8),
   },
   checklistIcon: {
     position: 'absolute',

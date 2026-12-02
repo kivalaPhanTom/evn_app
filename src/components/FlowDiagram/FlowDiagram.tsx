@@ -8,15 +8,19 @@ import GridSquareSkeleton from '../Skeletons/GridSquareSkeleton'
 const FlowDot = ({
 	cx,
 	cy,
+	translateX = 0,
+	translateY = 0,
 	r,
 	fill,
 	opacity,
 }: {
-	cx: number | Animated.AnimatedInterpolation<number>
-	cy: number | Animated.AnimatedInterpolation<number>
+	cx: number
+	cy: number
+	translateX?: number | Animated.AnimatedInterpolation<number>
+	translateY?: number | Animated.AnimatedInterpolation<number>
 	r: number
 	fill: string
-	opacity: Animated.AnimatedInterpolation<number>
+	opacity: number | Animated.AnimatedInterpolation<number>
 }) => {
 	return (
 		<Animated.View
@@ -27,8 +31,9 @@ const FlowDot = ({
 				height: r * 2,
 				borderRadius: r,
 				backgroundColor: fill,
-				left: Animated.subtract(cx, r),
-				top: Animated.subtract(cy, r),
+				left: cx - r,
+				top: cy - r,
+				transform: [{ translateX }, { translateY }],
 				opacity,
 			}}
 		/>
@@ -107,7 +112,7 @@ function FlowDiagram(props: flowDiagramProps) {
 					toValue: 1,
 					duration: 2200,
 					easing: Easing.linear,
-					useNativeDriver: false,
+					useNativeDriver: true,
 				})
 			).start()
 		}
@@ -362,8 +367,7 @@ function FlowDiagram(props: flowDiagramProps) {
 									{/* Divider */}
 									<Path
 										d={`M ${leftBoxX + Math.round(10 * SCALE)} ${leftBoxY + Math.round(32 * SCALE)} L ${leftBoxX + SIDE_W - Math.round(10 * SCALE)} ${leftBoxY + Math.round(32 * SCALE)}`}
-										stroke={diagram.strongDivider}
-										strokeOpacity={0.3}
+										stroke={diagram.divider}
 										strokeWidth={1}
 										strokeLinecap="round"
 									/>
@@ -468,7 +472,8 @@ function FlowDiagram(props: flowDiagramProps) {
 									<FlowDot
 										key={`blue-flow-${i}`}
 										cx={CENTER_X}
-										cy={Animated.add(dotStartY + offsetY, translateY)}
+										cy={dotStartY + offsetY}
+										translateY={translateY}
 										r={smallDotR}
 										opacity={opacity}
 										fill={diagram.flowDot}
@@ -512,8 +517,10 @@ function FlowDiagram(props: flowDiagramProps) {
 								return (
 									<FlowDot
 										key={`left-flow-${i}`}
-										cx={Animated.add(mainX, posX)}
-										cy={Animated.add(lineStartY + offsetY, posY)}
+										cx={mainX}
+										cy={lineStartY + offsetY}
+										translateX={posX}
+										translateY={posY}
 										r={smallDotR}
 										opacity={opacity}
 										fill={diagram.flowDot}
@@ -557,11 +564,13 @@ function FlowDiagram(props: flowDiagramProps) {
 								return (
 									<FlowDot
 										key={`right-flow-${i}`}
-										cx={Animated.add(mainX + MAIN_W, posX)}
-										cy={Animated.add(lineStartY + offsetY, posY)}
+										cx={mainX + MAIN_W}
+										cy={lineStartY + offsetY}
+										translateX={posX}
+										translateY={posY}
 										r={smallDotR}
-										fill={diagram.flowDot}
 										opacity={opacity}
+										fill={diagram.flowDot}
 									/>
 								)
 							})
@@ -597,7 +606,8 @@ function FlowDiagram(props: flowDiagramProps) {
 									<FlowDot
 										key={`green-flow-${i}`}
 										cx={CENTER_X}
-										cy={Animated.add(dotStartY + offsetY, translateY)}
+										cy={dotStartY + offsetY}
+										translateY={translateY}
 										fill={diagram.flowDot}
 										r={smallDotR}
 										opacity={opacity}

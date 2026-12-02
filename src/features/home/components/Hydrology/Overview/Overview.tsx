@@ -17,6 +17,7 @@ import { RootState } from '@/core/redux/store'
 import BarSkeleton from '@/components/Skeletons/BarSkeleton'
 import { LineChartSkeleton } from '@/components/Skeletons/LineChartSkeleton'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
+import { useVisibility } from '@/core/context/visibility-context'
 import { shallowEqual } from 'react-redux'
 
 interface WaterLevelData {
@@ -88,6 +89,10 @@ const WaterLevelCard: React.FC<{
   const initialOffset = index * (Math.PI / 2)
   const waveTranslateFront = useRef(new Animated.Value(0)).current
   const waveTranslateBack = useRef(new Animated.Value(0)).current
+  const visibility = useVisibility()
+  const inViewport = visibility.hydrology
+  const frontAnimRef = useRef<Animated.CompositeAnimation | null>(null)
+  const backAnimRef = useRef<Animated.CompositeAnimation | null>(null)
 
   // Tạo path sóng: trong SVG y=0 là top (reference line), y=waveHeight là bottom
   const createWavePath = (offset: number, amplitude: number, frequency: number, width: number, waveHeight: number) => {
@@ -146,14 +151,34 @@ const WaterLevelCard: React.FC<{
         useNativeDriver: true,
       }),
     )
-    frontAnimation.start()
-    backAnimation.start()
+    frontAnimRef.current = frontAnimation
+    backAnimRef.current = backAnimation
+    if (inViewport) {
+      frontAnimation.start()
+      backAnimation.start()
+    }
 
     return () => {
       frontAnimation.stop()
       backAnimation.stop()
+      frontAnimRef.current = null
+      backAnimRef.current = null
     }
-  }, [containerWidth, waveTranslateBack, waveTranslateFront])
+  }, [containerWidth, waveTranslateBack, waveTranslateFront, inViewport])
+
+  // Stop/start loop khi viewport thay đổi (perf: pause animation khi ra khỏi viewport).
+  useEffect(() => {
+    const f = frontAnimRef.current
+    const b = backAnimRef.current
+    if (!f || !b) return
+    if (inViewport) {
+      f.start()
+      b.start()
+    } else {
+      f.stop()
+      b.stop()
+    }
+  }, [inViewport])
 
   return (
     <View
@@ -168,7 +193,7 @@ const WaterLevelCard: React.FC<{
               minWidth: tabWidth,
               maxWidth: tabWidth,
             }
-          : { width: undefined, minWidth: px.h(110) },
+          : undefined,
         isActive && styles.cardActive,
         isActive && {
           backgroundColor: isDark ? dark.background : light.background,
@@ -226,15 +251,12 @@ const WaterLevelCard: React.FC<{
                   <View style={[styles.locationUnderline, { backgroundColor: isDark ? data.color : light.plants[index % light.plants.length] }]} />
                 </View>
 
-                <View style={styles.levelContainer}>
-                  <Text style={[styles.currentLevel]} numberOfLines={1} adjustsFontSizeToFit>
-                    {formatWaterLevel(data.currentLevel)}
+                <Text style={styles.currentLevel}>
+                  {formatWaterLevel(data.currentLevel)}
+                  <Text style={[styles.maxLevel, !isDark && { color: light.muted }]}>
+                    {` /\u00a0${data.maxLevel ?? '—'}`}
                   </Text>
-                  <Text style={[styles.maxLevel, !isDark && { color: light.muted }]} numberOfLines={1}>
-                    {' '}
-                    / {data.maxLevel ?? '—'}
-                  </Text>
-                </View>
+                </Text>
 
                 {containerWidth > 0 && (
                   <View style={{ flexDirection: 'row' }}>
@@ -372,15 +394,12 @@ const WaterLevelCard: React.FC<{
                 <View style={[styles.locationUnderline, { backgroundColor: isDark ? data.color : light.plants[index % light.plants.length] }]} />
               </View>
 
-              <View style={styles.levelContainer}>
-                <Text style={[styles.currentLevel]} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatWaterLevel(data.currentLevel)}
+              <Text style={styles.currentLevel}>
+                {formatWaterLevel(data.currentLevel)}
+                <Text style={[styles.maxLevel, !isDark && { color: light.muted }]}>
+                  {` /\u00a0${data.maxLevel ?? '—'}`}
                 </Text>
-                <Text style={[styles.maxLevel, !isDark && { color: light.muted }]} numberOfLines={1}>
-                  {' '}
-                  / {data.maxLevel ?? '—'}
-                </Text>
-              </View>
+              </Text>
 
               {containerWidth > 0 && (
                 <View style={{ flexDirection: 'row' }}>
@@ -542,7 +561,6 @@ const Overview: React.FC = () => {
   const reservoirId = activeData?.id ?? ''
   const referenceLevel = activeData?.referenceLevel ?? null
   const maxLevel = activeData?.maxLevel ?? undefined
-  const uniformTabWidth = waterData.length > 3 && tabsViewportWidth > 0 ? tabsViewportWidth / 3 : undefined
   useEffect(() => {
     if (reservoirId && activeTab) {
       const type = getHydrologyApiType(selectedOptionsValue as 'HOURS' | '7_DAYS')
@@ -593,6 +611,10 @@ const Overview: React.FC = () => {
     )
   }
 
+  const visibleTabCount = Math.min(waterData.length, 3)
+  const hasMoreTabs = waterData.length > visibleTabCount
+  const uniformTabWidth = tabsViewportWidth > 0 ? tabsViewportWidth / visibleTabCount : hasMoreTabs ? px.h(110) : undefined
+
   return (
     <AnimatedCardContainer
       noneBackground={true}
@@ -604,12 +626,13 @@ const Overview: React.FC = () => {
       <View style={[styles.container, { margin: -24 }]}>
         <ScrollView
           horizontal
+          scrollEnabled={hasMoreTabs}
           showsHorizontalScrollIndicator={false}
           onLayout={(event) => {
             const width = event.nativeEvent.layout.width
             if (width > 0 && width !== tabsViewportWidth) setTabsViewportWidth(width)
           }}
-          contentContainerStyle={[styles.tabsContainer, { width: undefined, minWidth: '100%' }]}
+          contentContainerStyle={[styles.tabsContainer, hasMoreTabs && styles.scrollableTabsContainer]}
         >
           {waterData.map((data, index) => (
             <WaterLevelCard
