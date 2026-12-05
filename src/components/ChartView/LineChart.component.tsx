@@ -28,6 +28,7 @@ export interface LineCharProps {
   hideDataPoints2?: boolean
   hideDataPoints3?: boolean
   hideYAxisText?: boolean
+  includeZeroOnYAxis?: boolean
   customDataPoint?: React.ReactElement
   customDataPoint2?: React.ReactElement
   rulesColor?: string
@@ -68,6 +69,7 @@ export const LineChart: React.FC<LineCharProps> = ({
   hideDataPoints2 = false,
   hideDataPoints3 = false,
   hideYAxisText = false,
+  includeZeroOnYAxis = false,
   customDataPoint,
   customDataPoint2,
   rulesColor,
@@ -139,6 +141,8 @@ export const LineChart: React.FC<LineCharProps> = ({
 
   const overallMax = allValues.length ? Math.max(...allValues) : 0
   const overallMin = allValues.length ? Math.min(...allValues) : 0
+  const yAxisMin = includeZeroOnYAxis ? Math.min(0, overallMin) : overallMin
+  const valueRange = overallMax - yAxisMin
   const noOfSections = 3
 
   const getNiceStep = (range: number, sections: number) => {
@@ -157,8 +161,13 @@ export const LineChart: React.FC<LineCharProps> = ({
 
     return niceNormalized * magnitude
   }
-  const niceStep = getNiceStep(overallMax - overallMin, noOfSections)
+  const niceStep = getNiceStep(valueRange, noOfSections)
   const niceRange = niceStep * noOfSections
+  const labelHeadroom = Math.min(px.m(26), height / 3)
+  const maxValue =
+    showValuesAsDataPointsText && height > 0
+      ? Math.max(niceRange, (valueRange * height) / (height - labelHeadroom))
+      : niceRange
 
   // ===== Render Chart =====
   return (
@@ -182,8 +191,8 @@ export const LineChart: React.FC<LineCharProps> = ({
         startOpacity2={0.3}
         endOpacity1={0}
         height={height}
-        maxValue={niceRange}
-        yAxisOffset={overallMin}
+        maxValue={maxValue}
+        yAxisOffset={yAxisMin}
         hideDataPoints1={hideDataPoints1}
         hideDataPoints2={hideDataPoints2}
         hideDataPoints3={hideDataPoints3}

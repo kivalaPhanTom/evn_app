@@ -22,7 +22,7 @@ interface Props {
   HourlyPowerList: HourlyPowerList[]
   onPressCard: any
   unit: string
-  offeredPower: number
+  offeredPower: number | null
   offeredPowerList: (number | null)[]
   scrollToEnd?: boolean
 }
@@ -94,7 +94,7 @@ function PowerByHours(props: Props) {
             ) : (
               <>
                 <Text style={styles.statValueCurrent}>
-                  {currentPower} {unit}
+                  {currentPower ?? '--'} {unit}
                 </Text>
                 {/* <View style={styles.changeRow}>
                   <MetricDiff diff={currentPower} compareTo={offeredPower} />
@@ -109,7 +109,7 @@ function PowerByHours(props: Props) {
             ) : (
               <>
                 <Text style={[styles.statValueAverage, { color: averageValueColor }]}>
-                  {offeredPower >= 0 ? offeredPower : '--'} {unit}
+                  {offeredPower !== null && offeredPower >= 0 ? offeredPower : '--'} {unit}
                 </Text>
               </>
             )}
@@ -126,6 +126,7 @@ function PowerByHours(props: Props) {
               color2={Colors.blue}
               hideDataPoints2={false}
               hideYAxisText={true}
+              includeZeroOnYAxis
               hideDataPoints1={true}
               scrollToEnd={scrollToEnd}
             />

@@ -29,7 +29,7 @@ interface powerOverviewState {
     currentDate: string
     currentPower: number | null
     currentTime: string
-    offeredPower: number
+    offeredPower: number | null
     unit: string
     HourlyPowerList: HourlyPowerList[]
     offeredPowerList: (number | null)[]
@@ -58,7 +58,7 @@ const initialState: powerOverviewState = {
     currentDate: '',
     currentPower: null,
     currentTime: '0h',
-    offeredPower: 0,
+    offeredPower: null,
     unit: '',
     offeredPowerList: [],
     HourlyPowerList: [],
@@ -99,7 +99,7 @@ const powerSlice = createSlice({
         currentDate: data?.currentDate ?? '',
         currentPower: data?.currentPower ?? null,
         currentTime: data?.currentTime ?? '0h',
-        offeredPower: data?.offeredPower ?? 0,
+        offeredPower: data?.offeredPower ?? null,
         unit: data?.unit ?? '',
         HourlyPowerList: Array.isArray(hourlyPowerList) ? hourlyPowerList : [],
         offeredPowerList: Array.isArray(data?.offeredPowerList)
