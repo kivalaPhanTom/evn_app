@@ -1,9 +1,10 @@
 import { hydrologyDark, hydrologyLight } from '@/core/constants/hydrologyPalette'
-import React from 'react'
+import React, { useMemo } from 'react'
 import { View, Text } from 'react-native'
 import AnimatedCardContainer from '@/components/AnimatedCardContainer/AnimatedCardContainer.component'
 import { px } from '@/core/utils/scale'
 import styles from '@/features/factory-detail/HydrologyFactDetail/InflowOutflow/InflowOutflow.styles'
+import { filterHourlyPoints } from '@/features/home/components/Hydrology/hydrologyPeriod'
 import { LineChart } from '@/components/ChartView/LineChart.component'
 import { CircleLineIcon } from '@/components/ui/circle-line-icon'
 import { useAppSelector } from '@/core/redux/hooks'
@@ -14,9 +15,17 @@ const InflowOutflow: React.FC = () => {
   const scheme = useAppTheme()
   const isDark = scheme === 'dark'
   const colors = (isDark ? hydrologyDark : hydrologyLight).inflowOutflow
-  const { inflowOutflow, isLoadingInflowOutflow } = useAppSelector((state: any) => state.hydrologySlice)
-  const qIn = Array.isArray(inflowOutflow?.qIn) ? inflowOutflow.qIn : []
-  const qOut = Array.isArray(inflowOutflow?.qOut) ? inflowOutflow.qOut : []
+  const { inflowOutflow, isLoadingInflowOutflow } = useAppSelector((state) => state.hydrologySlice)
+  const { qIn: inflowPoints, qOut: outflowPoints } = inflowOutflow ?? {}
+  const currentHour = new Date().getHours()
+  const qIn = useMemo(
+    () => filterHourlyPoints(Array.isArray(inflowPoints) ? inflowPoints : [], currentHour),
+    [inflowPoints, currentHour],
+  )
+  const qOut = useMemo(
+    () => filterHourlyPoints(Array.isArray(outflowPoints) ? outflowPoints : [], currentHour),
+    [outflowPoints, currentHour],
+  )
   const hasQInData = qIn.length > 0
   const hasQOutData = qOut.length > 0
   const hasChartData = hasQInData || hasQOutData
