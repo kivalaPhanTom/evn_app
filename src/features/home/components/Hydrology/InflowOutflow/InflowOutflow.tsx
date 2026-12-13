@@ -1,5 +1,5 @@
 import { hydrologyLight as light, hydrologyDark as dark } from '@/core/constants/hydrologyPalette'
-import React, { useEffect } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import AnimatedCardContainer from '@/components/AnimatedCardContainer/AnimatedCardContainer.component'
 import GradientText from '@/components/GradientText/GradientText.component'
@@ -17,6 +17,7 @@ import { isEmpty } from '@/core/utils/utils'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
 import SquareSkeleton from '@/components/Skeletons/SquareSkelenton'
 import BarSkeleton from '@/components/Skeletons/BarSkeleton'
+import { filterHourlyPoints } from '../hydrologyPeriod'
 
 interface InflowOutflowProps {
   plantId: string | number
@@ -66,6 +67,9 @@ const InflowOutflow: React.FC<InflowOutflowProps> = ({ plantId, maHoChua }) => {
   const cards = Array.isArray(inflowOutflowData?.cards) ? inflowOutflowData.cards : []
   const qIn = Array.isArray(inflowOutflowData?.qIn) ? inflowOutflowData.qIn : []
   const qOut = Array.isArray(inflowOutflowData?.qOut) ? inflowOutflowData.qOut : []
+  const currentHour = new Date().getHours()
+  const qInChartData = useMemo(() => filterHourlyPoints(qIn, currentHour), [qIn, currentHour])
+  const qOutChartData = useMemo(() => filterHourlyPoints(qOut, currentHour), [qOut, currentHour])
   const isEmptyData = cards.length === 0 && qIn.length === 0 && qOut.length === 0
   const inflow = cards[0]
   const outflow = cards[1]
@@ -136,10 +140,10 @@ const InflowOutflow: React.FC<InflowOutflowProps> = ({ plantId, maHoChua }) => {
               <BarSkeleton width={'100%'} alignSelf="center" height={75} />
             ) : (
               <>
-                {qIn.length > 0 && qOut.length > 0 && (
+                {qInChartData.length > 0 && qOutChartData.length > 0 && (
                   <LineChart
-                    data={qIn}
-                    data2={qOut}
+                    data={qInChartData}
+                    data2={qOutChartData}
                     color={isDark ? dark.inflow : light.inflow}
                     color2={isDark ? dark.chart.outflow : light.warning}
                     ruleTypes="solid"
