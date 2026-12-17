@@ -44,6 +44,7 @@ const lightSourceColors: Record<string, string> = {
 function TotalPower(props: Props) {
   const [firstLoading, setFirstLoading] = useState(true)
   const { total = 0, average = 0, isLoading = false, detail = [], title = 'TỔNG CÔNG SUẤT', unit, type } = props
+  const displayTotal = Math.max(Number(total) || 0, 0)
   const rotation = useSharedValue(0)
   const hasPower = Number(total) > 0
 
@@ -109,7 +110,7 @@ function TotalPower(props: Props) {
             <>
               {/* <Text style={styles.title}>{title}</Text> */}
               <GradientText
-                text={total}
+                text={displayTotal}
                 fontSize={px.f(type === 'power' ? 52 : 60)}
                 colors={totalColors}
                 allowFontScaling={false}
