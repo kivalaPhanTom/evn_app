@@ -17,7 +17,7 @@ import { isEmpty } from '@/core/utils/utils'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
 import SquareSkeleton from '@/components/Skeletons/SquareSkelenton'
 import BarSkeleton from '@/components/Skeletons/BarSkeleton'
-import { filterHourlyPoints } from '../hydrologyPeriod'
+import { prepareInflowOutflowChart } from './inflowOutflow.data'
 
 interface InflowOutflowProps {
   plantId: string | number
@@ -63,14 +63,20 @@ const InflowOutflow: React.FC<InflowOutflowProps> = ({ plantId, maHoChua }) => {
   const { selectedCompanyId: companyId } = useAppSelector((state: any) => state.companyPlantSlice)
   const { countRefesh } = useAppSelector((state: any) => state.refreshSlice)
   const { isLoadingInflowOutflow } = useAppSelector((state: any) => state.hydrologySlice)
-  const inflowOutflowData = useAppSelector((state: any) => state.hydrologySlice?.inflowOutflow)
+  const inflowOutflowData = useAppSelector((state) => state.hydrologySlice.inflowOutflow)
   const cards = Array.isArray(inflowOutflowData?.cards) ? inflowOutflowData.cards : []
-  const qIn = Array.isArray(inflowOutflowData?.qIn) ? inflowOutflowData.qIn : []
-  const qOut = Array.isArray(inflowOutflowData?.qOut) ? inflowOutflowData.qOut : []
+  const { qIn, qOut } = inflowOutflowData ?? {}
   const currentHour = new Date().getHours()
-  const qInChartData = useMemo(() => filterHourlyPoints(qIn, currentHour), [qIn, currentHour])
-  const qOutChartData = useMemo(() => filterHourlyPoints(qOut, currentHour), [qOut, currentHour])
-  const isEmptyData = cards.length === 0 && qIn.length === 0 && qOut.length === 0
+  const { inflowData, outflowData, inflowCount, outflowCount } = useMemo(
+    () => prepareInflowOutflowChart(qIn, qOut, currentHour),
+    [qIn, qOut, currentHour],
+  )
+  const hasInflow = inflowCount > 0
+  const hasOutflow = outflowCount > 0
+  const hasChartData = hasInflow || hasOutflow
+  const inflowColor = isDark ? dark.inflow : light.inflow
+  const outflowColor = isDark ? dark.chart.outflow : light.warning
+  const isEmptyData = cards.length === 0 && !hasChartData
   const inflow = cards[0]
   const outflow = cards[1]
   const xtflow = cards[2]
@@ -126,42 +132,48 @@ const InflowOutflow: React.FC<InflowOutflowProps> = ({ plantId, maHoChua }) => {
               )}
             </View>
           </View>
-          {!isLoadingInflowOutflow && !isEmptyData && (
+          {!isLoadingInflowOutflow && hasChartData && (
             <View style={styles.notePanel}>
-              <CircleLineIcon color={isDark ? dark.inflow : light.inflow} />
-              <Text style={[styles.noteText, !isDark && { color: light.muted }]}>Qvề</Text>
-              <CircleLineIcon color={isDark ? dark.chart.outflow : light.warning} />
-              <Text style={[styles.noteText, !isDark && { color: light.muted }]}>Qxả (Qcm + Qxt)</Text>
+              {hasInflow && (
+                <>
+                  <CircleLineIcon color={inflowColor} />
+                  <Text style={[styles.noteText, !isDark && { color: light.muted }]}>Qvề</Text>
+                </>
+              )}
+              {hasOutflow && (
+                <>
+                  <CircleLineIcon color={outflowColor} />
+                  <Text style={[styles.noteText, !isDark && { color: light.muted }]}>Qxả (Qcm + Qxt)</Text>
+                </>
+              )}
             </View>
           )}
 
           <View>
             {isLoadingInflowOutflow ? (
               <BarSkeleton width={'100%'} alignSelf="center" height={75} />
+            ) : hasChartData ? (
+              <LineChart
+                data={hasInflow ? inflowData : outflowData}
+                data2={hasInflow && hasOutflow ? outflowData : undefined}
+                color={hasInflow ? inflowColor : outflowColor}
+                color2={outflowColor}
+                ruleTypes="solid"
+                areaChart={false}
+                extrapolateMissingValues={false}
+                includeZeroOnYAxis
+                hideDataPoints1={(hasInflow ? inflowCount : outflowCount) !== 1}
+                hideDataPoints2={outflowCount !== 1}
+                rulesColor={isDark ? dark.chart.flowGrid : light.grid}
+                label1={hasInflow ? 'Qvề: ' : 'Qxả: '}
+                label2="Qxả: "
+                height={px.v(200)}
+                pointerConfig={true}
+                xAxisColor={isDark ? dark.chart.flowGrid : light.grid}
+                scrollToEnd={true}
+              />
             ) : (
-              <>
-                {qInChartData.length > 0 && qOutChartData.length > 0 && (
-                  <LineChart
-                    data={qInChartData}
-                    data2={qOutChartData}
-                    color={isDark ? dark.inflow : light.inflow}
-                    color2={isDark ? dark.chart.outflow : light.warning}
-                    ruleTypes="solid"
-                    areaChart={false}
-                    hideDataPoints1={true}
-                    hideDataPoints2={true}
-                    rulesColor={isDark ? dark.chart.flowGrid : light.grid}
-                    //customDataPoint={customDataPoint()}
-                    //customDataPoint2={customDataPoint2()}
-                    label1="Qvề: "
-                    label2="Qxả: "
-                    height={px.v(200)}
-                    pointerConfig={true}
-                    xAxisColor={isDark ? dark.chart.flowGrid : light.grid}
-                    scrollToEnd={true}
-                  />
-                )}
-              </>
+              <Text style={[styles.noteText, !isDark && { color: light.muted }]}>Chưa có dữ liệu lưu lượng theo giờ.</Text>
             )}
           </View>
         </>
