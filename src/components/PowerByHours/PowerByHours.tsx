@@ -22,7 +22,7 @@ interface Props {
   HourlyPowerList: HourlyPowerList[]
   onPressCard: any
   unit: string
-  offeredPower: number
+  offeredPower: number | null
   offeredPowerList: (number | null)[]
   scrollToEnd?: boolean
 }
@@ -67,6 +67,10 @@ function PowerByHours(props: Props) {
         }))
         ?.filter((item) => Number(item.label?.slice(0, -1)) <= Number(currentTime?.slice(0, -1)))
     : []
+  // Thư viện lấy nhãn trục hoành từ data và bỏ chuỗi nếu mọi điểm đều null.
+  const hasOfferedPowerPoints = currentOfferedPowerList.some(
+    ({ value }) => typeof value === 'number' && Number.isFinite(value),
+  )
   return (
     <AnimatedCardContainer>
       <View style={styles.content}>
@@ -94,7 +98,7 @@ function PowerByHours(props: Props) {
             ) : (
               <>
                 <Text style={styles.statValueCurrent}>
-                  {currentPower} {unit}
+                  {currentPower ?? '--'} {unit}
                 </Text>
                 {/* <View style={styles.changeRow}>
                   <MetricDiff diff={currentPower} compareTo={offeredPower} />
@@ -109,7 +113,7 @@ function PowerByHours(props: Props) {
             ) : (
               <>
                 <Text style={[styles.statValueAverage, { color: averageValueColor }]}>
-                  {offeredPower >= 0 ? offeredPower : '--'} {unit}
+                  {offeredPower !== null && offeredPower >= 0 ? offeredPower : '--'} {unit}
                 </Text>
               </>
             )}
@@ -120,13 +124,15 @@ function PowerByHours(props: Props) {
             <LineChartSkeleton />
           ) : (
             <LineChart
-              data={currentOfferedPowerList}
-              data2={hourlyData}
-              color={averageValueColor}
+              data={hasOfferedPowerPoints ? currentOfferedPowerList : hourlyData}
+              data2={hasOfferedPowerPoints ? hourlyData : undefined}
+              color={hasOfferedPowerPoints ? averageValueColor : Colors.blue}
               color2={Colors.blue}
+              areaChart={hasOfferedPowerPoints}
               hideDataPoints2={false}
               hideYAxisText={true}
-              hideDataPoints1={true}
+              includeZeroOnYAxis
+              hideDataPoints1={hasOfferedPowerPoints}
               scrollToEnd={scrollToEnd}
             />
           )}

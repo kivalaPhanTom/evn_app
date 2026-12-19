@@ -1,6 +1,6 @@
-interface FlowPoint {
+export interface FlowPoint {
   label: string
-  value: number
+  value: number | null
 }
 
 export function combineOutflowSeries(qcm: FlowPoint[], qxt: FlowPoint[]): FlowPoint[] {
@@ -11,6 +11,7 @@ export function combineOutflowSeries(qcm: FlowPoint[], qxt: FlowPoint[]): FlowPo
   return qcm.flatMap((point) => {
     const spill = spillByLabel.get(point.label)
     if (spill === undefined) return []
-    return [{ label: point.label, value: point.value + spill }]
+    const value = point.value !== null && spill !== null ? point.value + spill : null
+    return [{ label: point.label, value }]
   })
 }
