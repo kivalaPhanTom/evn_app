@@ -198,17 +198,17 @@ function ProductOutputRencentDays(props: Props) {
                       </Text>
                       <View style={styles.col2}>
                         <Text style={[styles.cellText, styles.valueText, { color: actualColor }]}>
-                          {day.actual.toFixed(1)} <Text style={styles.unitText}></Text>
+                          {day.actual != null ? day.actual : '--'} <Text style={styles.unitText}></Text>
                         </Text>
                       </View>
                       <View style={styles.col3}>
                         <Text style={[styles.cellText, styles.valueText, styles.contractText, !isDark && { color: contractColor }]}>
-                          {day.contract.toFixed(1)} <Text style={styles.unitText}></Text>
+                          {day.contract != null ? day.contract : '--'} <Text style={styles.unitText}></Text>
                         </Text>
                       </View>
                       <View style={styles.col3}>
                         <Text style={[styles.cellText, styles.valueText, styles.samePeriodText]}>
-                          {day.samePeriod != null ? day.samePeriod.toFixed(1) : '--'}
+                          {day.samePeriod != null ? day.samePeriod : '--'}
                         </Text>
                       </View>
                     </View>
