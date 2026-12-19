@@ -4,6 +4,7 @@ import { rootSaga } from './Sagas/RootSaga'
 import authenReducer from './domains/auth'
 import companyPlantReducer from './domains/company-plant'
 import documentReducer from './domains/documents'
+import gisReducer from './domains/gis'
 import hydrologyReducer from './domains/hydrology'
 import moduleReducer from './domains/modules'
 import powerReducer from './domains/power'
@@ -24,6 +25,7 @@ export const store = configureStore({
     unitMaintenanceScheduleSlice: unitMaintenanceScheduleReducer,
     techInfoSlice: techInfoReducer,
     documentSlice: documentReducer,
+    gisSlice: gisReducer,
     moduleSlice: moduleReducer,
     authenSlice: authenReducer,
     companyPlantSlice: companyPlantReducer,
