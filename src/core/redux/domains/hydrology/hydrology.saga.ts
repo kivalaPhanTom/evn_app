@@ -42,7 +42,7 @@ import {
   setLoading,
 } from './hydrology.slice'
 import { catchHandle } from '@/core/utils/utils'
-import { combineOutflowSeries } from './inflow-outflow.utils'
+import { combineOutflowSeries, type FlowPoint } from './inflow-outflow.utils'
 
 function* settleComparisonRequest(request: CallEffect, metric: string): Generator {
   try {
@@ -231,17 +231,20 @@ function* getHydrologyflowChartApiSaga(action: ReturnType<typeof getHydrologyflo
   }
 }
 
-const normalizeFlowSeries = (series: any): { label: string; value: number }[] => {
+const normalizeFlowSeries = (series: any): FlowPoint[] => {
   if (!Array.isArray(series)) return []
   return series.map((item) => {
     const rawValue = item?.value ?? item?.Value ?? item?.flow ?? item?.Flow
-    const numericValue = Number(rawValue)
+    const numericValue =
+      typeof rawValue === 'number' || (typeof rawValue === 'string' && rawValue.trim() !== '')
+        ? Number(rawValue)
+        : NaN
     return {
       ...item,
       label: String(
         item?.label ?? item?.Label ?? item?.NgayGio ?? item?.ngayGio ?? item?.date ?? item?.time ?? '',
       ),
-      value: Number.isFinite(numericValue) ? numericValue : 0,
+      value: Number.isFinite(numericValue) ? numericValue : null,
     }
   })
 }
@@ -255,6 +258,9 @@ function* getInflowOutflowApiSaga(action: ReturnType<typeof getInflowOutflow>): 
     const maHoChua = payload?.maHoChua
     const res = yield call(Service.getInflowOutflowApi, plantId, companyId, maHoChua)
     if (res.status === 200) {
+      // if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      //   console.log('[InflowOutflow][API]', { companyId, plantId, maHoChua, response: res.data })
+      // }
       let responseData = res.data
       for (let depth = 0; depth < 4; depth += 1) {
         const nested = responseData?.data ?? responseData?.Data ?? responseData?.result
