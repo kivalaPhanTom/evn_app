@@ -1,6 +1,15 @@
 import { hydrologyLight as light, hydrologyDark as dark } from '@/core/constants/hydrologyPalette'
-import React, { useRef, useEffect, useMemo } from 'react';
-import { View, ScrollView, StyleSheet, Dimensions, Text } from 'react-native';
+import React, { useRef, useEffect, useMemo, useState, useCallback } from 'react';
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  Dimensions,
+  Text,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Svg, {
   Path,
   Circle,
@@ -20,6 +29,8 @@ const Y_AXIS_WIDTH = 32;
 const PADDING_TOP = 20;
 const PADDING_BOTTOM = 36;
 const PADDING_RIGHT = 16;
+// Nới vùng render giọt nước 2 điểm mỗi bên để giọt kịp xuất hiện khi cuộn tới.
+const DROP_RENDER_BUFFER = POINT_WIDTH * 2;
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 interface HydrographicChartProps {
   isLoading: boolean
@@ -36,6 +47,19 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
   const visibility = useVisibility()
   const showDrops = visibility.hydrology
   const scrollRef = useRef<ScrollView>(null);
+  // Gate giọt nước theo vùng cuộn ngang: chỉ animate giọt gần viewport,
+  // giọt ngoài vùng render placeholder tĩnh để số animation không tăng theo số giờ.
+  const [scrollX, setScrollX] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(SCREEN_WIDTH - Y_AXIS_WIDTH);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Lượng tử hóa theo nửa bậc điểm để setState chỉ nổ khi cửa sổ nhìn thực sự dịch chuyển.
+    const x = event.nativeEvent.contentOffset.x;
+    const quantized = Math.round(x / (POINT_WIDTH / 2)) * (POINT_WIDTH / 2);
+    setScrollX((prev) => (prev === quantized ? prev : quantized));
+  };
+  const handleScrollViewLayout = (event: LayoutChangeEvent) => {
+    setViewportWidth(event.nativeEvent.layout.width);
+  };
   // Chuẩn bị chung dữ liệu đường biểu diễn và giọt nước để hai phần không lệch giờ.
   // Chỉ tính lại khi response hoặc chế độ xem thay đổi.
   const { points: safeData, waterDrops } = useMemo(
@@ -53,15 +77,6 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
       });
     }
   }, [safeData.length, lastPointIndex, isLoading, scrollRef]);
-  if (isLoading) {
-    return (
-      <View style={styles.mainContainer}>
-        <LineChartSkeleton />
-      </View>
-    )
-  }
-  // Giữ điều kiện cũ: cần ít nhất hai điểm hợp lệ để hiển thị biểu đồ đường.
-  if (safeData.length < 2) return null;
 
   // Chỉ dùng mực nước hợp lệ để tính trục Y, tránh null bị ép thành 0 làm sai thang đo.
   const values = safeData.map(d => d.value);
@@ -89,11 +104,14 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
     Y_AXIS_WIDTH +
     PADDING_RIGHT;
 
-  const getX = (i: number) =>
-    Y_AXIS_WIDTH + i * POINT_WIDTH;
-
-  const getY = (v: number) =>
-    PADDING_TOP + CHART_HEIGHT - (v - minY) * scaleY;
+  const getX = useCallback(
+    (i: number) => Y_AXIS_WIDTH + i * POINT_WIDTH,
+    [],
+  );
+  const getY = useCallback(
+    (v: number) => PADDING_TOP + CHART_HEIGHT - (v - minY) * scaleY,
+    [minY, scaleY],
+  );
 
   const sections = 4;
 
@@ -113,6 +131,101 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
     if (range < 10) return value.toFixed(1);
     return Math.round(value).toString();
   };
+  // Đóng băng cây SVG biểu đồ khi chỉ scrollX thay đổi (cuộn ngang): element reference
+  // giữ nguyên giúp React bỏ qua re-render subtree SVG, chỉ hàng giọt nước cập nhật.
+  const chartSvg = useMemo(
+    () => (
+      <Svg
+        width={chartWidth}
+        height={
+          CHART_HEIGHT +
+          PADDING_TOP +
+          PADDING_BOTTOM
+        }
+      >
+        {/* grid */}
+        {Array.from({ length: sections + 1 }).map((_, i) => {
+          const y =
+            PADDING_TOP +
+            (CHART_HEIGHT / sections) * i;
+
+          return (
+            <Line
+              key={i}
+              x1={Y_AXIS_WIDTH}
+              y1={y}
+              x2={chartWidth}
+              y2={y}
+              stroke={isDark ? dark.grid : light.grid}
+            />
+          );
+        })}
+
+        {/* line */}
+        <Path
+          d={path}
+          stroke={isDark ? dark.water : light.water}
+          strokeWidth={3}
+          fill="none"
+        />
+
+        {/* Chỉ vẽ điểm và nhãn đã qua lọc, đặt theo vị trí giờ gốc. */}
+        {safeData.map((p, i) => {
+          const x = getX(p.index);
+          const y = getY(p.value);
+
+          return (
+            <React.Fragment key={i}>
+              <Circle cx={x} cy={y} r={4} fill={isDark ? dark.text : '#fff'} stroke={isDark ? dark.text : light.water} strokeWidth={2} />
+
+              {/* value */}
+              <SvgText
+                x={x}
+                y={y - 8}
+                fontSize={10}
+                fill={isDark ? dark.text : light.text}
+                textAnchor="middle"
+              >
+                {p.value}
+              </SvgText>
+
+              {/* x label */}
+              <SvgText
+                x={x}
+                y={PADDING_TOP + CHART_HEIGHT + 20}
+                fontSize={10}
+                fill={isDark ? dark.chart.axisText : light.muted}
+                textAnchor="middle"
+              >
+                {p.label}
+              </SvgText>
+            </React.Fragment>
+          );
+        })}
+        {thresholdY !== null && (
+          <Line
+            x1={Y_AXIS_WIDTH}
+            x2={chartWidth}
+            y1={thresholdY}
+            y2={thresholdY}
+            stroke={isDark ? dark.warning : light.warning}
+            strokeWidth={2}
+            strokeDasharray="6 4"
+          />
+        )}
+      </Svg>
+    ),
+    [safeData, path, thresholdY, chartWidth, isDark, getX, getY],
+  );
+  if (isLoading) {
+    return (
+      <View style={styles.mainContainer}>
+        <LineChartSkeleton />
+      </View>
+    )
+  }
+  // Giữ điều kiện cũ: cần ít nhất hai điểm hợp lệ để hiển thị biểu đồ đường.
+  if (safeData.length < 2) return null;
   return (
     <View style={styles.mainContainer}>
       <View style={styles.container}>
@@ -172,6 +285,9 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingLeft: Y_AXIS_WIDTH - 10 }}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
+                onLayout={handleScrollViewLayout}
               >
                 <View
                   style={{
@@ -180,85 +296,7 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
                     height: CHART_HEIGHT + PADDING_TOP + PADDING_BOTTOM + 80,
                   }}
                 >
-                  <Svg
-                    width={chartWidth}
-                    height={
-                      CHART_HEIGHT +
-                      PADDING_TOP +
-                      PADDING_BOTTOM
-                    }
-                  >
-                    {/* grid */}
-                    {Array.from({ length: sections + 1 }).map((_, i) => {
-                      const y =
-                        PADDING_TOP +
-                        (CHART_HEIGHT / sections) * i;
-
-                      return (
-                        <Line
-                          key={i}
-                          x1={Y_AXIS_WIDTH}
-                          y1={y}
-                          x2={chartWidth}
-                          y2={y}
-                          stroke={isDark ? dark.grid : light.grid}
-                        />
-                      );
-                    })}
-
-                    {/* line */}
-                    <Path
-                      d={path}
-                      stroke={isDark ? dark.water : light.water}
-                      strokeWidth={3}
-                      fill="none"
-                    />
-
-                    {/* Chỉ vẽ điểm và nhãn đã qua lọc, đặt theo vị trí giờ gốc. */}
-                    {safeData.map((p, i) => {
-                      const x = getX(p.index);
-                      const y = getY(p.value);
-
-                      return (
-                        <React.Fragment key={i}>
-                          <Circle cx={x} cy={y} r={4} fill={isDark ? dark.text : '#fff'} stroke={isDark ? dark.text : light.water} strokeWidth={2} />
-
-                          {/* value */}
-                          <SvgText
-                            x={x}
-                            y={y - 8}
-                            fontSize={10}
-                            fill={isDark ? dark.text : light.text}
-                            textAnchor="middle"
-                          >
-                            {p.value}
-                          </SvgText>
-
-                          {/* x label */}
-                          <SvgText
-                            x={x}
-                            y={PADDING_TOP + CHART_HEIGHT + 20}
-                            fontSize={10}
-                            fill={isDark ? dark.chart.axisText : light.muted}
-                            textAnchor="middle"
-                          >
-                            {p.label}
-                          </SvgText>
-                        </React.Fragment>
-                      );
-                    })}
-                    {thresholdY !== null && (
-                      <Line
-                        x1={Y_AXIS_WIDTH}
-                        x2={chartWidth}
-                        y1={thresholdY}
-                        y2={thresholdY}
-                        stroke={isDark ? dark.warning : light.warning}
-                        strokeWidth={2}
-                        strokeDasharray="6 4"
-                      />
-                    )}
-                  </Svg>
+                  {chartSvg}
 
 
                   <View
@@ -270,9 +308,13 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
                       height: 80,
                     }}
                   >
-                    {/* Dùng cùng vị trí giờ với đường biểu diễn; không tạo giọt nước cho percent null. */}
+                    {/* Dùng cùng vị trí giờ với đường biểu diễn; không tạo giọt nước cho percent null.
+                        Giọt ngoài vùng cuộn (kèm buffer) render placeholder tĩnh, không animation. */}
                     {waterDrops.map((drop) => {
                       const x = getX(drop.index);
+                      const isNearViewport =
+                        x >= scrollX - DROP_RENDER_BUFFER &&
+                        x <= scrollX + viewportWidth + DROP_RENDER_BUFFER;
 
                       return (
                         <View
@@ -286,7 +328,7 @@ const HydrographicChart: React.FC<HydrographicChartProps> = (props) => {
                           }}
                         >
                           <View style={styles.dropScale}>
-                            {showDrops ? (
+                            {showDrops && isNearViewport ? (
                               <WaterDrop
                                 percent={drop.percent}
                                 fontSize={12}
