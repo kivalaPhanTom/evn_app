@@ -35,6 +35,7 @@ function HomeContent() {
   const [refreshing, setRefreshing] = useState<boolean>(false)
   const { countRefesh } = useAppSelector((state: any) => state.refreshSlice)
   const { modules } = useAppSelector((state: any) => state.moduleSlice)
+  const { companies, selectedCompanyId } = useAppSelector((state: any) => state.companyPlantSlice)
   const { t } = useTranslation()
   const { companyName, location } = useLocalSearchParams<{
     companyName?: string | string[]
@@ -125,6 +126,12 @@ function HomeContent() {
     [modules],
   )
 
+  const selectedCompany = companies.find(
+    (company: { companyId: string }) => company.companyId === selectedCompanyId,
+  )
+  const companyMapUrl = selectedCompany?.mapUrl?.trim() ?? ''
+  const showCompanyMap = checkModulePermission('BAN_DO') && Boolean(companyMapUrl)
+
   return (
     <ScrollView
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -167,11 +174,13 @@ function HomeContent() {
         {(checkModulePermission('LICH_SCL') || checkModulePermission('LICH_SUA_CHUA')) && (
           <UnitMaintenanceSchedule />
         )}
-        {checkModulePermission('BAN_DO') && <UriWebView
-          uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
-          headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
-          style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
-        />}
+        {showCompanyMap && (
+          <UriWebView
+            uri={companyMapUrl}
+            headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
+            style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
+          />
+        )}
         {checkModulePermission('THONG_SO') && <TechInfo />}
         {checkModulePermission('PHAP_LY') && <DocumentSection />}
         <ExistenceInfo />
