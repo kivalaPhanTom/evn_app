@@ -11,24 +11,29 @@ import {
   View,
 } from 'react-native'
 //import { appVersion } from '@/core/utils/deviceInfo'
-import { checkAppVersion } from '@/core/service/version.service'
+import { checkAppVersion, extractVersionResult } from '@/core/service/version.service'
 import GradientButton from '../GradientButton/GradientButton.component'
 import { px } from '@/core/utils/scale'
 import { Colors } from '@/core/constants/colors'
+import { useAppTheme } from '@/core/hooks/use-app-theme'
 import Constants from 'expo-constants'
 
 const VersionChecker: React.FC = () => {
   const [visible, setVisible] = useState(false)
   const [payload, setPayload] = useState<any>(null)
   const appState = useRef(AppState.currentState)
+  const isDark = useAppTheme() === 'dark'
   const appVersion = Constants.expoConfig?.version ?? ''
   console.log('App Version:', appVersion)
   const doCheck = async () => {
     try {
       const platform = Platform.OS === 'ios' ? 'ios' : 'android'
       const res = await checkAppVersion(platform, appVersion)
-      if (res && res?.Result?.forceUpdate) {
-        setPayload(res?.Result)
+      console.log("APPVER", res);
+      const result = extractVersionResult(res)
+      console.log("APPVER2", result);
+      if (result && result.forceUpdate) {
+        setPayload(result)
         setVisible(true)
       }
     } catch (e) {
@@ -72,15 +77,14 @@ const VersionChecker: React.FC = () => {
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
-        <View style={styles.box}>
-          <Text style={styles.message}>
+        <View style={[styles.box, isDark ? styles.boxDark : styles.boxLight]}>
+          <Text style={[styles.message, isDark ? styles.messageDark : styles.messageLight]}>
             {payload?.message || 'Ứng dụng đã có phiên bản mới.\nVui lòng tải phiên bản mới để tiếp tục.'}
           </Text>
           <View style={styles.actions}>
             <GradientButton
               title={'CẬP NHẬT'}
               onPress={openStore}
-              //loading={loading}
               gradientColors={['#0EA5E9', '#06B6D4']}
               borderColor={{ light: '#06B6D4', dark: '#06B6D4' }}
               height={px.h(72)}
@@ -97,15 +101,22 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
   box: {
     width: '86%',
-    backgroundColor: 'rgba(255,255,255,0.06)',
     padding: 20,
     borderRadius: 20,
     borderWidth: 1,
+  },
+  boxDark: {
+    backgroundColor: Colors.cardColor,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  message: { color: '#d1d5db', fontSize: 14, marginVertical: 20 },
+  boxLight: {
+    backgroundColor: Colors.white,
+    borderColor: 'rgba(17,24,39,0.08)',
+  },
+  message: { fontSize: 14, marginVertical: 20 },
+  messageDark: { color: '#d1d5db' },
+  messageLight: { color: '#374151' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
-  btnPrimary: { backgroundColor: '#2563EB', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
   updateBtn: {
     marginTop: px.v(14),
     // shadow for button
