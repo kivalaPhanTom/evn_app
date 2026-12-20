@@ -167,12 +167,11 @@ function HomeContent() {
         {(checkModulePermission('LICH_SCL') || checkModulePermission('LICH_SUA_CHUA')) && (
           <UnitMaintenanceSchedule />
         )}
-
-        <UriWebView
+        {checkModulePermission('BAN_DO') && <UriWebView
           uri="https://buonkuop.vn:2016/pclb/quantrac.aspx"
           headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
           style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
-        />
+        />}
         {checkModulePermission('THONG_SO') && <TechInfo />}
         {checkModulePermission('PHAP_LY') && <DocumentSection />}
         <ExistenceInfo />
