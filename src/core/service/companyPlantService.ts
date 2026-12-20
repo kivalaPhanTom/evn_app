@@ -7,6 +7,7 @@ export interface Company {
   abbreviation: string
   location: string
   logoUrl: string | null
+  mapUrl?: string | null
   plantCount: number
 }
 
@@ -56,6 +57,7 @@ const mockCompanies: Company[] = [
     abbreviation: 'BKP',
     location: 'Đắk Lắk, Việt Nam',
     logoUrl: 'https://mygenco3-api.genco3.com/files/bkp-logo.png',
+    mapUrl: 'https://buonkuop.vn:2016/pclb/quantrac.aspx',
     plantCount: 3,
   },
   {
@@ -64,6 +66,7 @@ const mockCompanies: Company[] = [
     abbreviation: 'IAL',
     location: 'Gia Lai, Việt Nam',
     logoUrl: null,
+    mapUrl: null,
     plantCount: 3,
   },
 ]

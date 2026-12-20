@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router'
 import React, { useContext, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/core/context/AuthProvider'
@@ -52,10 +53,22 @@ export default function CompaniesScreen() {
   const { setPreference } = useContext(ThemeToggleContext)
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
+  const [username, setUsername] = useState('')
   const lightOn = !isDark
   useEffect(() => {
     if (companiesStatus === 'idle') dispatch(restoreCompanies())
   }, [companiesStatus, dispatch])
+  useEffect(() => {
+    void (async () => {
+      try {
+        const stored = await AsyncStorage.getItem('USERNAME')
+        const fallback = stored ?? (await AsyncStorage.getItem('COMPANIES_USER_ID'))
+        setUsername(fallback ?? '')
+      } catch {
+        setUsername('')
+      }
+    })()
+  }, [])
   const onPress = (companyId: string) => {
     dispatch(getPlants(companyId))
   }
@@ -75,6 +88,12 @@ export default function CompaniesScreen() {
     >
       <SafeAreaView style={styles.flex} edges={['top']}>
         {menuOpen && <Pressable style={styles.backdrop} onPress={() => setMenuOpen(false)} />}
+        <View style={styles.userBadge} pointerEvents="none">
+          <Ionicons name="person-circle-outline" size={px.f(22)} color={lightOn ? '#374151' : '#C7D6E1'} />
+          <Text style={[styles.userText, { color: lightOn ? '#111827' : '#FFFFFF' }]} numberOfLines={1}>
+            {username}
+          </Text>
+        </View>
         <View style={styles.header}>
           <Pressable onPress={() => setMenuOpen((v) => !v)} hitSlop={10}>
             <Ionicons name="settings" size={px.f(30)} color={lightOn ? '#374151' : isDark ? '#FFFFFF' : '#111827'} />
@@ -311,6 +330,20 @@ const styles = StyleSheet.create({
     top: px.v(8),
     right: px.h(16),
     zIndex: 10,
+  },
+  userBadge: {
+    position: 'absolute',
+    top: px.v(10),
+    left: px.h(16),
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: px.h(220),
+  },
+  userText: {
+    fontSize: px.f(14),
+    fontWeight: '600',
+    marginLeft: px.h(6),
   },
   backdrop: {
     position: 'absolute',
