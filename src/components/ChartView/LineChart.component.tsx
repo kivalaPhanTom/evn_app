@@ -29,6 +29,7 @@ export interface LineCharProps {
   hideDataPoints3?: boolean
   hideYAxisText?: boolean
   includeZeroOnYAxis?: boolean
+  extrapolateMissingValues?: boolean
   customDataPoint?: React.ReactElement
   customDataPoint2?: React.ReactElement
   rulesColor?: string
@@ -70,6 +71,7 @@ export const LineChart: React.FC<LineCharProps> = ({
   hideDataPoints3 = false,
   hideYAxisText = false,
   includeZeroOnYAxis = false,
+  extrapolateMissingValues = true,
   customDataPoint,
   customDataPoint2,
   rulesColor,
@@ -98,9 +100,10 @@ export const LineChart: React.FC<LineCharProps> = ({
   // react-native-gifted-charts adds internal fields (for example
   // `isActiveClone`) to each data point. Redux Toolkit freezes state objects
   // in development, so pass mutable copies instead of Redux references.
-  const mutableData = useMemo(() => (data ?? []).map((item) => ({ ...item })), [data])
-  const mutableData2 = useMemo(() => data2?.map((item) => ({ ...item })), [data2])
-  const mutableData3 = useMemo(() => data3?.map((item) => ({ ...item })), [data3])
+  const mutableData = useMemo(() => (data ?? []).map((item) => ({ ...item, pointerColor: color })), [data, color])
+  const mutableData2 = useMemo(() => data2?.map((item) => ({ ...item, pointerColor: color2 })), [data2, color2])
+  const mutableData3 = useMemo(() => data3?.map((item) => ({ ...item, pointerColor: color3 })), [data3, color3])
+  const pointerRadius = px.h(6)
 
   //const gradients = isDark ? darkGradients : lightGradients
   //const [startColor, endColor] = gradients[color] || gradients.blue
@@ -175,6 +178,7 @@ export const LineChart: React.FC<LineCharProps> = ({
       <GiftedLineChart
         key={`${data.length}-${data2?.length || 0}-${data3?.length || 0}`}
         {...commonProps}
+        extrapolateMissingValues={extrapolateMissingValues}
         curved={curved}
         areaChart={areaChart}
         areaChart2={areaChart2}
@@ -234,7 +238,7 @@ export const LineChart: React.FC<LineCharProps> = ({
               pointerStripWidth: 2,
               strokeDashArray: [5, 5],
               pointerColor: color,
-              radius: px.h(6),
+              radius: pointerRadius,
               pointerLabelWidth: px.h(100),
               pointerLabelHeight: px.v(90),
               activatePointersOnLongPress: true,
@@ -243,7 +247,20 @@ export const LineChart: React.FC<LineCharProps> = ({
               resetPointerOnDataChange: false,
               pointer1Color: color,
               pointer2Color: color2,
+              pointerComponent: extrapolateMissingValues
+                ? undefined
+                : (item: { hideDataPoint?: boolean; pointerColor?: string }) => {
+                    if (item?.hideDataPoint) return null
+                    return <View style={{
+                      width: pointerRadius * 2,
+                      height: pointerRadius * 2,
+                      borderRadius: pointerRadius,
+                      backgroundColor: item?.pointerColor,
+                    }} />
+                  },
               pointerLabelComponent: (items: any) => {
+                const showValue = (index: number) => typeof items[index]?.value === 'number'
+                if (!extrapolateMissingValues && ![0, 1, 2].some(showValue)) return null
                 const label1Tmp = label1 || data?.find(i => i.id === items[0]?.id)?.label
                 const label2Tmp = label2 || data2?.find(i => i.id === items[1]?.id)?.label
                 const label3Tmp = label3 || data3?.find(i => i.id === items[2]?.id)?.label
@@ -268,16 +285,18 @@ export const LineChart: React.FC<LineCharProps> = ({
                         borderColor: isDark ? '#374151' : '#e5e7eb',
                       }}
                     >
-                      <Text
-                        style={{
-                          textAlign: 'left',
-                          color: color,
-                          fontSize: px.m(16),
-                        }}
-                      >
-                        {(label1Tmp + " ") + items[0]?.value}
-                      </Text>
-                      {items[1] && (
+                      {(extrapolateMissingValues || showValue(0)) && (
+                        <Text
+                          style={{
+                            textAlign: 'left',
+                            color: color,
+                            fontSize: px.m(16),
+                          }}
+                        >
+                          {(label1Tmp + " ") + items[0]?.value}
+                        </Text>
+                      )}
+                      {items[1] && (extrapolateMissingValues || showValue(1)) && (
                         <Text
                           style={{
                             textAlign: 'left',
@@ -289,7 +308,7 @@ export const LineChart: React.FC<LineCharProps> = ({
                           {(label2Tmp + " ") + items[1]?.value}
                         </Text>
                       )}
-                      {items[2] && (
+                      {items[2] && (extrapolateMissingValues || showValue(2)) && (
                         <Text
                           style={{
                             textAlign: 'left',

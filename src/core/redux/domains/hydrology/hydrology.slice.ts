@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit'
 import dayjs from 'dayjs'
 import { normalizeUpstreamWaterLevel } from './upstream-water-level.utils'
+import type { FlowPoint } from './inflow-outflow.utils'
 
 interface HydroChartItem {
   avgVolume: number | null
@@ -41,8 +42,8 @@ interface hydrologyState {
   inflowOutflow: {
     unit: string
     cards: { id: string; title: string; value: number; unit: string }[]
-    qIn: { label: string; value: number }[]
-    qOut: { label: string; value: number }[]
+    qIn: FlowPoint[]
+    qOut: FlowPoint[]
   }
   hydrologyCharData: HydroChartItem[]
   hydrologyPlantsInfo: {

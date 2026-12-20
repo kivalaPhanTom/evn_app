@@ -13,6 +13,7 @@ import HydrologyFactDetail from './HydrologyFactDetail/HydrologyFactDetail'
 import FactoryMaintenanceSchedule from './FactoryMaintenanceSchedule/FactoryMaintenanceSchedule'
 import RevenueDetail from './RevenueProfitFactDetail/Revenue'
 import ProfitDetail from './RevenueProfitFactDetail/Profit'
+import GisMap from './GisMap/GisMap'
 import { saveState } from '@/core/redux/domains/refresh'
 import SectionContainer from '@/components/ui/SectionContainer/SectionContainer.component'
 import { t } from 'i18next'
@@ -93,6 +94,7 @@ function FactoryDetail(props: factoryDetailProps) {
   const [shouldLoadProfit, setShouldLoadProfit] = useState(false);
   const [shouldLoadMaintenance, setShouldLoadMaintenance] = useState(false);
   const [shouldLoadTechInfo, setShouldLoadTechInfo] = useState(false);
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
   const [shouldLoadExistence, setShouldLoadExistence] = useState(false);
   const [hydrologyInViewport, setHydrologyInViewport] = useState(true);
 
@@ -110,8 +112,9 @@ function FactoryDetail(props: factoryDetailProps) {
     revenue: 1000 - preloadOffset,
     profit: 1400 - preloadOffset,
     maintenance: 1800 - preloadOffset,
-    techInfo: 2200 - preloadOffset,
-    existence: 2600 - preloadOffset,
+    map: 2200 - preloadOffset,
+    techInfo: 2600 - preloadOffset,
+    existence: 3000 - preloadOffset,
   }).current;
 
   useEffect(() => {
@@ -121,6 +124,7 @@ function FactoryDetail(props: factoryDetailProps) {
       if (value >= thresholds.revenue) setShouldLoadRevenue(true);
       if (value >= thresholds.profit) setShouldLoadProfit(true);
       if (value >= thresholds.maintenance) setShouldLoadMaintenance(true);
+      if (value >= thresholds.map) setShouldLoadMap(true);
       if (value >= thresholds.techInfo) setShouldLoadTechInfo(true);
       if (value >= thresholds.existence) setShouldLoadExistence(true);
       // Hydrology section: viewport = scrollY in [start, end]. Range rất rộng để animation chạy khi user đang đọc.
@@ -225,6 +229,10 @@ function FactoryDetail(props: factoryDetailProps) {
               <FactoryMaintenanceSchedule selectedYear={selectedYear} setSelectedYear={setSelectedYear} currentPlantId={currentPlantId} />
             </LazySection>
           }
+          {/* Bản đồ nhà máy — chỉ hiển thị khi API get_Gis trả về URL; 404 thì ẩn hoàn toàn. */}
+          <LazySection shouldLoad={shouldLoadMap} minHeight={400}>
+            {plant && <GisMap currentPlantId={String(plant.plantId)} />}
+          </LazySection>
           <LazySection shouldLoad={shouldLoadTechInfo} minHeight={300}>
             {plant && <TechInfoDetail
               currentPlantId={String(plant.plantId)}

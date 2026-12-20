@@ -3,6 +3,7 @@ import {
   authenSagaList,
   companyPlantSagaList,
   documentSagaList,
+  gisSagaList,
   hydrologySagaList,
   modulesSagaList,
   powerSagaList,
@@ -24,6 +25,7 @@ export function* rootSaga() {
     modulesSagaList(),
     techInfoSagaList(),
     documentSagaList(),
+    gisSagaList(),
   ])
 }
 

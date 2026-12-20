@@ -4,7 +4,7 @@ import { View, Text } from 'react-native'
 import AnimatedCardContainer from '@/components/AnimatedCardContainer/AnimatedCardContainer.component'
 import { px } from '@/core/utils/scale'
 import styles from '@/features/factory-detail/HydrologyFactDetail/InflowOutflow/InflowOutflow.styles'
-import { filterHourlyPoints } from '@/features/home/components/Hydrology/hydrologyPeriod'
+import { prepareInflowOutflowChart } from '@/features/home/components/Hydrology/InflowOutflow/inflowOutflow.data'
 import { LineChart } from '@/components/ChartView/LineChart.component'
 import { CircleLineIcon } from '@/components/ui/circle-line-icon'
 import { useAppSelector } from '@/core/redux/hooks'
@@ -18,19 +18,15 @@ const InflowOutflow: React.FC = () => {
   const { inflowOutflow, isLoadingInflowOutflow } = useAppSelector((state) => state.hydrologySlice)
   const { qIn: inflowPoints, qOut: outflowPoints } = inflowOutflow ?? {}
   const currentHour = new Date().getHours()
-  const qIn = useMemo(
-    () => filterHourlyPoints(Array.isArray(inflowPoints) ? inflowPoints : [], currentHour),
-    [inflowPoints, currentHour],
+  const { inflowData, outflowData, inflowCount, outflowCount } = useMemo(
+    () => prepareInflowOutflowChart(inflowPoints, outflowPoints, currentHour),
+    [inflowPoints, outflowPoints, currentHour],
   )
-  const qOut = useMemo(
-    () => filterHourlyPoints(Array.isArray(outflowPoints) ? outflowPoints : [], currentHour),
-    [outflowPoints, currentHour],
-  )
-  const hasQInData = qIn.length > 0
-  const hasQOutData = qOut.length > 0
+  const hasQInData = inflowCount > 0
+  const hasQOutData = outflowCount > 0
   const hasChartData = hasQInData || hasQOutData
-  const primaryData = hasQInData ? qIn : qOut
-  const secondaryData = hasQInData && hasQOutData ? qOut : undefined
+  const primaryData = hasQInData ? inflowData : outflowData
+  const secondaryData = hasQInData && hasQOutData ? outflowData : undefined
 
   const card = (
     <AnimatedCardContainer style={isDark ? undefined : { elevation: 0, shadowOpacity: 0, shadowRadius: 0 }}>
@@ -62,8 +58,10 @@ const InflowOutflow: React.FC = () => {
                 color2={colors.outflow}
                 ruleTypes="solid"
                 areaChart={false}
-                hideDataPoints1={true}
-                hideDataPoints2={true}
+                extrapolateMissingValues={false}
+                includeZeroOnYAxis
+                hideDataPoints1={(hasQInData ? inflowCount : outflowCount) !== 1}
+                hideDataPoints2={outflowCount !== 1}
                 rulesColor={colors.grid}
                 //customDataPoint={customDataPoint()}
                 //customDataPoint2={customDataPoint2()}
