@@ -16,7 +16,13 @@ import GradientButton from '../GradientButton/GradientButton.component'
 import { px } from '@/core/utils/scale'
 import { Colors } from '@/core/constants/colors'
 import { useAppTheme } from '@/core/hooks/use-app-theme'
+import { Toast } from 'toastify-react-native'
 import Constants from 'expo-constants'
+
+const DEFAULT_STORE_URL = {
+  ios: 'https://apps.apple.com/us/app/hpp-genco3-app/id6757728059',
+  android: 'https://play.google.com/store/apps/details?id=com.genco3.hppgenco3',
+}
 
 const VersionChecker: React.FC = () => {
   const [visible, setVisible] = useState(false)
@@ -63,14 +69,18 @@ const VersionChecker: React.FC = () => {
   const openStore = async () => {
     const platform = Platform.OS === 'ios' ? 'ios' : 'android'
 
-    const link = payload?.storeUrl?.[platform]
+    const link = payload?.storeUrl?.[platform] || DEFAULT_STORE_URL[platform]
 
-    if (!link) return
+    if (!link) {
+      Toast.error('Không tìm thấy liên kết cập nhật. Vui lòng vào cửa hàng ứng dụng để cập nhật.')
+      return
+    }
 
     try {
       await Linking.openURL(link)
     } catch (error) {
       console.warn('Failed to open store URL:', error)
+      Toast.error('Không mở được cửa hàng ứng dụng. Vui lòng cài đặt bản cập nhật thủ công.')
     }
   }
 
