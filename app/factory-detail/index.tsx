@@ -229,16 +229,20 @@ function FactoryDetail(props: factoryDetailProps) {
               <FactoryMaintenanceSchedule selectedYear={selectedYear} setSelectedYear={setSelectedYear} currentPlantId={currentPlantId} />
             </LazySection>
           }
-          {/* Bản đồ nhà máy — chỉ hiển thị khi API get_Gis trả về URL; 404 thì ẩn hoàn toàn. */}
-          <LazySection shouldLoad={shouldLoadMap} minHeight={400}>
-            {plant && <GisMap currentPlantId={String(plant.plantId)} />}
-          </LazySection>
-          <LazySection shouldLoad={shouldLoadTechInfo} minHeight={300}>
-            {plant && <TechInfoDetail
-              currentPlantId={String(plant.plantId)}
-              keyTab={keyTab}
-            />}
-          </LazySection>
+          {/* Bản đồ nhà máy — chỉ hiển thị khi có quyền BAN_DO và API get_Gis trả về URL; 404 thì ẩn hoàn toàn. */}
+          {checkModulePermission('BAN_DO') && (
+            <LazySection shouldLoad={shouldLoadMap} minHeight={400}>
+              {plant && <GisMap currentPlantId={String(plant.plantId)} />}
+            </LazySection>
+          )}
+          {checkModulePermission('THONG_SO') && (
+            <LazySection shouldLoad={shouldLoadTechInfo} minHeight={300}>
+              {plant && <TechInfoDetail
+                currentPlantId={String(plant.plantId)}
+                keyTab={keyTab}
+              />}
+            </LazySection>
+          )}
           <LazySection shouldLoad={shouldLoadExistence} minHeight={300}>
             {plant && activeTabIndex === keyTab && (
               <ExistenceInfo currentPlantId={String(plant.plantId)} />
