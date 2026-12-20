@@ -173,8 +173,8 @@ function HomeContent() {
           headers={{ 'Accept-Language': 'vi-VN,vi;q=0.9' }}
           style={{ flex: 1, height: 400, marginBottom: px.v(60) }}
         />
-        <TechInfo />
-        <DocumentSection />
+        {checkModulePermission('THONG_SO') && <TechInfo />}
+        {checkModulePermission('PHAP_LY') && <DocumentSection />}
         <ExistenceInfo />
       </TwinkleStars>
       </VisibilityProvider>
